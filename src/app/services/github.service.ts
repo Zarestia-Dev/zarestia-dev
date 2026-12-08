@@ -1,106 +1,10 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
+import snapshot from './github-repos.snapshot.json';
 
-// ============================================================================
-// GITHUB SERVICE — runtime fetching via Cloudflare Worker proxy.
-// ----------------------------------------------------------------------------
-// The site fetches GitHub data at runtime from a Cloudflare Worker that:
-//   - Authenticates with a GitHub token (server-side, never exposed)
-//   - Caches responses at the edge (s-maxage=900, max-age=300)
-//   - Proxies the REST endpoints under /api/github/*
-//
-// localStorage caches the last successful fetch so the first paint is instant
-// on repeat visits. A failed refresh keeps showing cached data silently.
-// ============================================================================
-
-export interface GitHubProfile {
-  login: string;
-  name: string;
-  bio: string;
-  avatarUrl: string;
-  htmlUrl: string;
-  followers: number;
-  following: number;
-  publicRepos: number;
-  publicGists: number;
-  company: string | null;
-  blog: string | null;
-  location: string | null;
-  email: string | null;
-  twitterUsername: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface GitHubLanguage {
-  name: string;
-  color: string;
-  bytes: number;
-  percent: number;
-}
-
-export interface GitHubRepo {
-  name: string;
-  nameWithOwner: string;
-  description: string;
-  url: string;
-  homepageUrl: string | null;
-  stars: number;
-  forks: number;
-  isArchived: boolean;
-  isFork: boolean;
-  primaryLanguage: string | null;
-  primaryLanguageColor: string | null;
-  updatedAt: string;
-  pushedAt: string;
-  license: string | null;
-  topics: string[];
-  languages: GitHubLanguage[];
-  totalLanguageBytes: number;
-}
-
-export interface GitHubStats {
-  totalStars: number;
-  totalForks: number;
-  totalRepos: number;
-  pinnedCount: number;
-  languageCount: number;
-  followers: number;
-  following: number;
-  accountAgeYears: number;
-}
-
-interface CachedData {
-  meta: { fetchedAt: string; username: string; orgName: string };
-  profile: GitHubProfile;
-  pinnedRepos: GitHubRepo[];
-  languages: GitHubLanguage[];
-  stats: GitHubStats;
-}
-
-// ---- GitHub REST API raw response types (snake_case as returned by API) ----
-interface GitHubUserResponse {
-  login: string;
-  name: string | null;
-  bio: string | null;
-  avatar_url: string;
-  html_url: string;
-  followers: number;
-  following: number;
-  public_repos: number;
-  public_gists: number;
-  company: string | null;
-  blog: string | null;
-  location: string | null;
-  email: string | null;
-  twitter_username: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-interface GitHubRepoResponse {
+interface RepositoryResponse {
   name: string;
   full_name: string;
   description: string | null;
@@ -111,297 +15,190 @@ interface GitHubRepoResponse {
   archived: boolean;
   fork: boolean;
   language: string | null;
-  updated_at: string;
-  pushed_at: string;
+  pushed_at: string | null;
   license: { spdx_id: string } | null;
   topics: string[];
 }
 
-const CACHE_KEY = 'zarestia-github-cache';
-// Cache valid for 1 hour in localStorage (Worker has its own edge cache too).
-const CACHE_TTL_MS = 60 * 60 * 1000;
+// The project and profile views use different portions of GitHub's REST response.
+export interface GitHubRepo {
+  name: string;
+  nameWithOwner: string;
+  description: string;
+  url: string;
+  homepage: string | null;
+  stars: number;
+  isArchived: boolean;
+  isFork: boolean;
+  language: string | null;
+  pushedAt: string | null;
+  license: string | null;
+  topics: string[];
+}
 
-// GitHub linguist colors for the most common languages in this org.
-// Anything not listed falls back to the muted silver tone.
+interface GitHubProfile {
+  login: string;
+  name: string | null;
+  bio: string | null;
+  avatar_url: string;
+  html_url: string;
+  blog: string | null;
+  location: string | null;
+  followers: number;
+  public_repos: number;
+}
+
+export const FEATURED_REPOS = ['rclone-manager', 'rcman', 'rclone-manager-website'] as const;
+
+const CACHE_KEY = `zarestia-github-repos:v2:${environment.githubOrgName}`;
 const LANGUAGE_COLORS: Readonly<Record<string, string>> = {
-  Rust: '#dea584',
-  TypeScript: '#3178c6',
-  JavaScript: '#f1e05a',
-  Python: '#3572A5',
-  'C#': '#178600',
-  HTML: '#e34c26',
-  SCSS: '#c6538c',
-  CSS: '#563d7c',
-  Shell: '#89e051',
-  Ruby: '#701516',
-  Go: '#00ADD8',
-  Dockerfile: '#384d54',
-  PowerShell: '#012456',
-  Kotlin: '#A97BFF',
-  Just: '#384d54',
-  TSQL: '#e38c00',
+  Rust: '#c16f3e', TypeScript: '#3178c6', JavaScript: '#ba9c22', SCSS: '#c6538c',
+  PowerShell: '#31829b', Ruby: '#a53851', HTML: '#cf5f43', Shell: '#60913a',
+  CSS: '#7757b2', Python: '#3572a5', Go: '#05889e',
 };
-const FALLBACK_LANG_COLOR = '#95999B';
+
+export function languageColor(name: string): string {
+  return LANGUAGE_COLORS[name] ?? '#66816a';
+}
+
+function asRepository(repo: RepositoryResponse): GitHubRepo {
+  return {
+    name: repo.name,
+    nameWithOwner: repo.full_name,
+    description: repo.description ?? '',
+    url: repo.html_url,
+    homepage: repo.homepage,
+    stars: repo.stargazers_count,
+    isArchived: repo.archived,
+    isFork: repo.fork,
+    language: repo.language,
+    pushedAt: repo.pushed_at,
+    license: repo.license?.spdx_id === 'NOASSERTION' ? null : (repo.license?.spdx_id ?? null),
+    topics: repo.topics ?? [],
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class GithubService {
   private readonly http = inject(HttpClient);
-  private readonly proxyUrl = environment.githubProxyUrl?.replace(/\/$/, '') ?? '';
-  private readonly username = environment.githubUsername || 'Hakanbaban53';
-  private readonly orgName = environment.githubOrgName || 'Zarestia-Dev';
+  private readonly repositoryData = signal(this.readRepositories());
+  private repositoryRequest?: Promise<boolean>;
+  private profileRequest?: Promise<void>;
 
-  // ---- Reactive state (signals for zoneless Angular) ----
-  readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
-  readonly fetchedAt = signal<string>('');
-
+  readonly repos = this.repositoryData.asReadonly();
+  readonly featured = computed(() => FEATURED_REPOS.flatMap((name) => {
+    const repo = this.repos().find((item) => item.name.toLowerCase() === name && !item.isArchived && !item.isFork);
+    return repo ? [repo] : [];
+  }));
+  readonly syncing = signal(true);
+  readonly liveError = signal(false);
   readonly profile = signal<GitHubProfile | null>(null);
-  readonly repos = signal<GitHubRepo[]>([]);
-  readonly languages = signal<GitHubLanguage[]>([]);
-  readonly stats = signal<GitHubStats | null>(null);
+  readonly profileLoading = signal(true);
+  readonly profileError = signal(false);
+  readonly languageLoading = signal(true);
+  readonly languages = signal<{ name: string; percent: number; color: string }[]>([]);
 
-  // ---- Computed convenience getters ----
-  readonly topLanguages = computed<GitHubLanguage[]>(() =>
-    [...this.languages()].sort((a, b) => b.bytes - a.bytes).slice(0, 6)
-  );
-
-  // Trigger fetch immediately on first inject (components observe signals).
   constructor() {
-    this.loadFromCache();
-    void this.fetchAll();
+    void this.refreshRepositories();
   }
 
-  /** Re-trigger a fresh fetch (e.g. from a "refresh" button). */
-  async refresh(): Promise<void> {
-    await this.fetchAll();
-  }
-
-  // ---- Fetching ----
-
-  private async fetchAll(): Promise<void> {
-    if (!this.proxyUrl) {
-      this.error.set('GitHub proxy not configured.');
-      this.loading.set(false);
-      return;
-    }
-
-    this.loading.set(true);
-    this.error.set(null);
-
-    try {
-      const [profile, repos] = await Promise.all([
-        this.fetchProfile(),
-        this.fetchOrgRepos(),
-      ]);
-
-      const featured = this.selectFeaturedRepos(repos);
-      const languages = await this.fetchLanguagesForRepos(featured);
-      const stats = this.computeStats(profile, featured, languages);
-
-      this.profile.set(profile);
-      this.repos.set(featured);
-      this.languages.set(languages);
-      this.stats.set(stats);
-      this.fetchedAt.set(new Date().toISOString());
-      this.error.set(null);
-
-      this.saveToCache({ profile, pinnedRepos: featured, languages, stats });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load GitHub data.';
-      // Keep showing cached data silently if we have any; only surface the
-      // error when there's nothing to fall back on.
-      if (!this.profile()) {
-        this.error.set(message);
-      }
-    } finally {
-      this.loading.set(false);
-    }
-  }
-
-  private async fetchProfile(): Promise<GitHubProfile> {
-    const data = await this.restGet<GitHubUserResponse>(`/users/${this.username}`);
-    return {
-      login: data.login,
-      name: data.name ?? data.login,
-      bio: data.bio ?? '',
-      avatarUrl: data.avatar_url,
-      htmlUrl: data.html_url,
-      followers: data.followers ?? 0,
-      following: data.following ?? 0,
-      publicRepos: data.public_repos ?? 0,
-      publicGists: data.public_gists ?? 0,
-      company: data.company ?? null,
-      blog: data.blog ?? null,
-      location: data.location ?? null,
-      email: data.email ?? null,
-      twitterUsername: data.twitter_username ?? null,
-      createdAt: data.created_at,
-      updatedAt: data.updated_at,
-    };
-  }
-
-  private async fetchOrgRepos(): Promise<GitHubRepoResponse[]> {
-    const data = await this.restGet<GitHubRepoResponse[]>(
-      `/orgs/${this.orgName}/repos?per_page=100&sort=pushed&direction=desc`
-    );
-    return Array.isArray(data) ? data : [];
-  }
-
-  /** Featured repos: non-fork, sorted by stars, top 6. */
-  private selectFeaturedRepos(repos: GitHubRepoResponse[]): GitHubRepo[] {
-    return repos
-      .filter((r) => !r.fork)
-      .sort((a, b) => b.stargazers_count - a.stargazers_count)
-      .slice(0, 6)
-      .map((r) => ({
-        name: r.name,
-        nameWithOwner: r.full_name,
-        description: r.description ?? '',
-        url: r.html_url,
-        homepageUrl: r.homepage ?? null,
-        stars: r.stargazers_count,
-        forks: r.forks_count,
-        isArchived: r.archived,
-        isFork: r.fork,
-        primaryLanguage: r.language ?? null,
-        primaryLanguageColor: null,
-        updatedAt: r.updated_at,
-        pushedAt: r.pushed_at,
-        license: r.license?.spdx_id ?? null,
-        topics: r.topics ?? [],
-        languages: [],
-        totalLanguageBytes: 0,
-      }));
-  }
-
-  /** Fetch language breakdown for each repo (in parallel) and aggregate. */
-  private async fetchLanguagesForRepos(repos: GitHubRepo[]): Promise<GitHubLanguage[]> {
-    const langMap = new Map<string, { color: string; bytes: number }>();
-
-    const results = await Promise.allSettled(
-      repos.map((r) =>
-        this.restGet<Record<string, number>>(`/repos/${r.nameWithOwner}/languages`)
-      )
-    );
-
-    results.forEach((result, i) => {
-      if (result.status !== 'fulfilled') return;
-      const langs = result.value;
-      const repoLangs: GitHubLanguage[] = [];
-      let totalBytes = 0;
-
-      for (const [name, bytes] of Object.entries(langs)) {
-        totalBytes += bytes;
-        const color = LANGUAGE_COLORS[name] ?? FALLBACK_LANG_COLOR;
-        const entry = langMap.get(name) ?? { color, bytes: 0 };
-        entry.bytes += bytes;
-        langMap.set(name, entry);
-        repoLangs.push({ name, color, bytes, percent: 0 });
-      }
-
-      repos[i].languages = repoLangs;
-      repos[i].totalLanguageBytes = totalBytes;
-      if (repos[i].primaryLanguage && !repos[i].primaryLanguageColor) {
-        repos[i].primaryLanguageColor = LANGUAGE_COLORS[repos[i].primaryLanguage] ?? FALLBACK_LANG_COLOR;
-      }
+  refreshRepositories(): Promise<boolean> {
+    this.repositoryRequest ??= this.fetchRepositories().finally(() => {
+      this.repositoryRequest = undefined;
     });
-
-    const totalBytes = [...langMap.values()].reduce((s, l) => s + l.bytes, 0);
-    return [...langMap.entries()]
-      .map(([name, { color, bytes }]) => ({
-        name,
-        color,
-        bytes,
-        percent: totalBytes > 0 ? (bytes / totalBytes) * 100 : 0,
-      }))
-      .sort((a, b) => b.bytes - a.bytes);
+    return this.repositoryRequest;
   }
 
-  private computeStats(
-    profile: GitHubProfile,
-    repos: GitHubRepo[],
-    languages: GitHubLanguage[]
-  ): GitHubStats {
-    return {
-      totalStars: repos.reduce((s, r) => s + r.stars, 0),
-      totalForks: repos.reduce((s, r) => s + r.forks, 0),
-      totalRepos: profile.publicRepos,
-      pinnedCount: repos.length,
-      languageCount: languages.length,
-      followers: profile.followers,
-      following: profile.following,
-      accountAgeYears:
-        (Date.now() - new Date(profile.createdAt).getTime()) /
-        (1000 * 60 * 60 * 24 * 365.25),
-    };
+  loadProfile(): Promise<void> {
+    this.profileRequest ??= this.fetchProfile().finally(() => {
+      this.profileRequest = undefined;
+    });
+    return this.profileRequest;
   }
 
-  // ---- HTTP helper ----
-
-  private async restGet<T>(path: string): Promise<T> {
-    const url = `${this.proxyUrl}/api/github${path}`;
-    return firstValueFrom(this.http.get<T>(url));
-  }
-
-  // ---- localStorage cache ----
-
-  private loadFromCache(): void {
+  private async fetchRepositories(): Promise<boolean> {
+    this.syncing.set(true);
+    this.liveError.set(false);
     try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (!raw) return;
-      const cached = JSON.parse(raw) as CachedData;
-      // Skip if older than 24h — the Worker edge cache is fresher.
-      const age = Date.now() - new Date(cached.meta.fetchedAt).getTime();
-      if (age > CACHE_TTL_MS * 24) return;
-
-      this.profile.set(cached.profile);
-      this.repos.set(cached.pinnedRepos);
-      this.languages.set(cached.languages);
-      this.stats.set(cached.stats);
-      this.fetchedAt.set(cached.meta.fetchedAt);
-      // Cached data exists — skip the spinner, refresh silently.
-      this.loading.set(false);
+      const repos: RepositoryResponse[] = [];
+      let batch: RepositoryResponse[];
+      let page = 1;
+      do {
+        batch = await this.get<RepositoryResponse[]>(
+          `/orgs/${environment.githubOrgName}/repos?type=public&per_page=100&page=${page}`,
+        );
+        repos.push(...batch);
+        page++;
+      } while (batch.length === 100);
+      this.repositoryData.set(repos.map(asRepository));
+      this.cacheRepositories(repos);
+      return true;
     } catch {
-      // Corrupt cache — ignore and let the fetch repopulate.
+      this.liveError.set(true);
+      return false;
+    } finally {
+      this.syncing.set(false);
     }
   }
 
-  private saveToCache(data: Omit<CachedData, 'meta'>): void {
+  private async fetchProfile(): Promise<void> {
+    this.profileLoading.set(true);
+    this.profileError.set(false);
+    this.languageLoading.set(true);
+
+    const profile = this.get<GitHubProfile>(`/users/${environment.githubUsername}`)
+      .then((data) => this.profile.set(data))
+      .catch(() => this.profileError.set(true))
+      .finally(() => this.profileLoading.set(false));
+
+    const languages = this.fetchLanguages().finally(() => this.languageLoading.set(false));
+    await Promise.all([profile, languages]);
+  }
+
+  private async fetchLanguages(): Promise<void> {
+    await this.refreshRepositories();
+    const totals = new Map<string, number>();
+    const data = await Promise.allSettled(this.featured().map((repo) =>
+      this.get<Record<string, number>>(`/repos/${repo.nameWithOwner}/languages`),
+    ));
+    for (const response of data) {
+      if (response.status === 'fulfilled') {
+        for (const [name, bytes] of Object.entries(response.value)) {
+          totals.set(name, (totals.get(name) ?? 0) + bytes);
+        }
+      }
+    }
+    const total = [...totals.values()].reduce((sum, bytes) => sum + bytes, 0);
+    this.languages.set(total === 0 ? [] : [...totals]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([name, bytes]) => ({ name, percent: bytes / total * 100, color: languageColor(name) })));
+  }
+
+  private async get<T>(path: string): Promise<T> {
+    const proxy = environment.githubProxyUrl.replace(/\/$/, '');
     try {
-      const payload: CachedData = {
-        ...data,
-        meta: {
-          fetchedAt: new Date().toISOString(),
-          username: this.username,
-          orgName: this.orgName,
-        },
-      };
-      localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+      return await firstValueFrom(this.http.get<T>(`${proxy}/api/github${path}`).pipe(timeout(4500)));
     } catch {
-      // localStorage full or unavailable — non-fatal.
+      return firstValueFrom(this.http.get<T>(`https://api.github.com${path}`).pipe(timeout(4500)));
     }
   }
 
-  // ---- Formatting helpers (used by templates) ----
-
-  formatCount(n: number): string {
-    if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
-    return n.toString();
+  private readRepositories(): GitHubRepo[] {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached !== null) return (JSON.parse(cached) as RepositoryResponse[]).map(asRepository);
+    } catch {
+      // Storage may be unavailable or contain an older format.
+    }
+    return snapshot.map(asRepository);
   }
 
-  formatDate(iso: string): string {
-    return iso.slice(0, 10);
-  }
-
-  formatBytes(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-
-  normalizeUrl(url: string | null): string | null {
-    if (!url) return null;
-    if (/^https?:\/\//i.test(url)) return url;
-    return `https://${url}`;
+  private cacheRepositories(repos: RepositoryResponse[]): void {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(repos));
+    } catch {
+      // The current data remains available even when storage is full.
+    }
   }
 }

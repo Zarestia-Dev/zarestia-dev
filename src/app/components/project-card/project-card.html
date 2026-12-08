@@ -1,0 +1,32 @@
+<article class="card" [attr.data-kind]="details().kind">
+  <div class="card-head">
+    <span class="project-icon icon" aria-hidden="true">{{ details().icon }}</span>
+    @if (repo().isArchived) {
+      <span class="status">{{ i18n.t('projects.status.archived') }}</span>
+    } @else if (repo().isFork) {
+      <span class="status">{{ i18n.t('projects.status.fork') }}</span>
+    }
+    <span class="stars">
+      <span class="icon" aria-hidden="true">star</span><span aria-hidden="true">{{ stars() }}</span>
+      <span class="sr-only">{{ i18n.t('projects.stars', { count: stars() }) }}</span>
+    </span>
+  </div>
+  <div class="card-content">
+    <p class="category">{{ i18n.t('projects.kind.' + details().kind) }}</p>
+    <h3><a [href]="repo().url">{{ repo().name }}</a></h3>
+    <p class="description">{{ description() }}</p>
+  </div>
+  <div class="card-foot">
+    <div class="metadata">
+      @if (repo().language; as language) {
+        <span class="project-language"><span class="language-dot" [style.background]="color()"></span>{{ language }}</span>
+      }
+      @if (repo().license; as license) { <span>{{ license }}</span> }
+    </div>
+    @if (safeHomepage(); as homepage) {
+      <a class="site-link" [href]="homepage" [attr.aria-label]="i18n.t('projects.visitNamed', { name: repo().name })" [attr.title]="i18n.t('projects.website')">
+        <span class="icon" aria-hidden="true">arrow_outward</span>
+      </a>
+    }
+  </div>
+</article>

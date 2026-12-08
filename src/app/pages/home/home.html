@@ -1,12 +1,49 @@
-<div class="page-home page-enter">
-  <app-hero></app-hero>
-  <app-cta-section
-    eyebrowKey="home.cta.section.eyebrow"
-    titleKey="home.cta.section.title"
-    subtitleKey="home.cta.section.subtitle"
-    primaryLabelKey="home.cta.support"
-    primaryTab="support"
-    secondaryLabelKey="home.cta.explore"
-    secondaryTab="projects"
-  ></app-cta-section>
-</div>
+<section class="wrap home-hero" aria-labelledby="home-heading">
+  <div class="hero-copy">
+    <p class="kicker">{{ i18n.t('home.eyebrow') }}</p>
+    <h1 id="home-heading" class="display">{{ i18n.t('home.title.line1') }}<br><em>{{ i18n.t('home.title.line2') }}</em></h1>
+    <p class="lead">{{ i18n.t('home.subtitle') }}</p>
+    <div class="actions">
+      <a class="button primary" [href]="tabs.href('projects')" (click)="tabs.navigate($event, 'projects')">
+        {{ i18n.t('home.cta.explore') }} <span class="icon" aria-hidden="true">arrow_forward</span>
+      </a>
+      <a class="button secondary" [href]="githubUrl">
+        GitHub <span class="icon" aria-hidden="true">arrow_outward</span>
+      </a>
+    </div>
+  </div>
+
+  <app-wind-ribbon />
+</section>
+
+<section class="wrap selected" aria-labelledby="selected-heading">
+  <div class="section-head">
+    <div>
+      <p class="kicker">{{ i18n.t('home.projects.eyebrow') }}</p>
+      <h2 id="selected-heading" class="section-title">{{ i18n.t('home.projects.title') }}</h2>
+    </div>
+    <a class="text-link" [href]="tabs.href('projects')" (click)="tabs.navigate($event, 'projects')">
+      {{ i18n.t('home.projects.all') }} <span class="icon" aria-hidden="true">arrow_outward</span>
+    </a>
+  </div>
+  @if (github.featured().length) {
+    <div class="projects-grid">
+      @for (repo of github.featured(); track repo.nameWithOwner) { <app-project-card class="preview-card" [repo]="repo" /> }
+    </div>
+  } @else {
+    <p class="lead">{{ i18n.t('home.projects.empty') }}</p>
+  }
+</section>
+
+<section class="wrap support-band" aria-labelledby="support-heading">
+  <div class="support-inner">
+    <div>
+      <p class="kicker">{{ i18n.t('home.cta.section.eyebrow') }}</p>
+      <h2 id="support-heading" class="section-title">{{ i18n.t('home.cta.section.title') }}</h2>
+      <p>{{ i18n.t('home.cta.section.subtitle') }}</p>
+    </div>
+    <a class="button lime" [href]="tabs.href('support')" (click)="tabs.navigate($event, 'support')">
+      {{ i18n.t('home.cta.support') }} <span class="icon" aria-hidden="true">arrow_forward</span>
+    </a>
+  </div>
+</section>

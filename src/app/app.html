@@ -1,22 +1,13 @@
-<div class="app-container">
-  <app-navbar></app-navbar>
-
-  <main class="main-content" id="main-content">
-    @switch (tabService.currentTab()) {
-      @case ('home')     { <app-home></app-home> }
-      @case ('about')    { <app-about></app-about> }
-      @case ('projects') { <app-projects></app-projects> }
-      @case ('profile')  { <app-profile></app-profile> }
-      @case ('support')  { <app-support></app-support> }
-    }
-
-    <app-footer></app-footer>
-  </main>
-</div>
-
-<!-- Decorative wind streaks in the background, fixed behind everything -->
-<div class="wind-streaks" aria-hidden="true">
-  <span class="streak streak-1"></span>
-  <span class="streak streak-2"></span>
-  <span class="streak streak-3"></span>
-</div>
+<a class="skip-link button primary" [href]="tabService.href(tabService.currentTab()) + '#main-content'"
+  (click)="skipToContent($event, content)">{{ i18n.t('common.skip') }}</a>
+<app-navbar />
+<main #content id="main-content" tabindex="-1">
+  @switch (tabService.currentTab()) {
+    @case ('home') { <app-home /> }
+    @case ('about') { <app-about /> }
+    @case ('projects') { <app-projects /> }
+    @case ('profile') { <app-profile /> }
+    @case ('support') { <app-support /> }
+  }
+</main>
+<app-footer />

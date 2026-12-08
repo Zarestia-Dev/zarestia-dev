@@ -1,0 +1,178 @@
+[
+  {
+    "name": "Scoop-Extras",
+    "full_name": "Zarestia-Dev/Scoop-Extras",
+    "description": "📦 The Extras bucket for Scoop.",
+    "html_url": "https://github.com/Zarestia-Dev/Scoop-Extras",
+    "homepage": "https://scoop.sh",
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "archived": false,
+    "fork": true,
+    "language": "PowerShell",
+    "pushed_at": "2025-10-30T08:45:06Z",
+    "license": {
+      "spdx_id": "Unlicense"
+    },
+    "topics": []
+  },
+  {
+    "name": "flathub",
+    "full_name": "Zarestia-Dev/flathub",
+    "description": "Issue tracker and new submissions",
+    "html_url": "https://github.com/Zarestia-Dev/flathub",
+    "homepage": "https://docs.flathub.org/docs/for-app-authors/submission",
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "archived": false,
+    "fork": true,
+    "language": null,
+    "pushed_at": "2025-11-05T11:46:18Z",
+    "license": {
+      "spdx_id": "LGPL-2.1"
+    },
+    "topics": []
+  },
+  {
+    "name": "homebrew-zarestia",
+    "full_name": "Zarestia-Dev/homebrew-zarestia",
+    "description": null,
+    "html_url": "https://github.com/Zarestia-Dev/homebrew-zarestia",
+    "homepage": null,
+    "stargazers_count": 0,
+    "forks_count": 2,
+    "archived": false,
+    "fork": false,
+    "language": "Ruby",
+    "pushed_at": "2026-12-07T10:37:24Z",
+    "license": null,
+    "topics": []
+  },
+  {
+    "name": "rclone-manager",
+    "full_name": "Zarestia-Dev/rclone-manager",
+    "description": "RClone Manager is a cross-platform GUI application designed to help users manage Rclone remotes efficiently.",
+    "html_url": "https://github.com/Zarestia-Dev/rclone-manager",
+    "homepage": "https://hakanismail.info/zarestia/rclone-manager/",
+    "stargazers_count": 1262,
+    "forks_count": 68,
+    "archived": false,
+    "fork": false,
+    "language": "TypeScript",
+    "pushed_at": "2026-12-08T09:12:18Z",
+    "license": {
+      "spdx_id": "GPL-3.0"
+    },
+    "topics": [
+      "angular",
+      "angular-material",
+      "docker-image",
+      "dropbox",
+      "fuse",
+      "google-drive",
+      "onedrive",
+      "rclone-gui",
+      "rclone-webui",
+      "rust",
+      "s3",
+      "tauri",
+      "typescript"
+    ]
+  },
+  {
+    "name": "rclone-manager-website",
+    "full_name": "Zarestia-Dev/rclone-manager-website",
+    "description": "Official website for RClone Manager – docs, downloads, and project info",
+    "html_url": "https://github.com/Zarestia-Dev/rclone-manager-website",
+    "homepage": "https://hakanismail.info/zarestia/rclone-manager/",
+    "stargazers_count": 2,
+    "forks_count": 1,
+    "archived": false,
+    "fork": false,
+    "language": "TypeScript",
+    "pushed_at": "2026-12-08T08:34:16Z",
+    "license": {
+      "spdx_id": "GPL-3.0"
+    },
+    "topics": [
+      "angular",
+      "angular-material",
+      "github-pages",
+      "rclone-manager"
+    ]
+  },
+  {
+    "name": "rcman",
+    "full_name": "Zarestia-Dev/rcman",
+    "description": "Framework-agnostic settings management with schema, backup/restore, secrets and derive macro support",
+    "html_url": "https://github.com/Zarestia-Dev/rcman",
+    "homepage": "",
+    "stargazers_count": 3,
+    "forks_count": 0,
+    "archived": false,
+    "fork": false,
+    "language": "Rust",
+    "pushed_at": "2026-12-07T10:55:48Z",
+    "license": {
+      "spdx_id": "MIT"
+    },
+    "topics": [
+      "cargo",
+      "ci",
+      "configuration-management",
+      "creates-io",
+      "rust"
+    ]
+  },
+  {
+    "name": "winget-pkgs",
+    "full_name": "Zarestia-Dev/winget-pkgs",
+    "description": "The Microsoft community Windows Package Manager manifest repository",
+    "html_url": "https://github.com/Zarestia-Dev/winget-pkgs",
+    "homepage": "",
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "archived": false,
+    "fork": true,
+    "language": null,
+    "pushed_at": "2026-12-07T11:48:15Z",
+    "license": {
+      "spdx_id": "MIT"
+    },
+    "topics": []
+  },
+  {
+    "name": "zarestia-choco",
+    "full_name": "Zarestia-Dev/zarestia-choco",
+    "description": null,
+    "html_url": "https://github.com/Zarestia-Dev/zarestia-choco",
+    "homepage": null,
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "archived": false,
+    "fork": false,
+    "language": "PowerShell",
+    "pushed_at": "2026-06-17T12:15:08Z",
+    "license": {
+      "spdx_id": "GPL-3.0"
+    },
+    "topics": []
+  },
+  {
+    "name": "zarestia-dev",
+    "full_name": "Zarestia-Dev/zarestia-dev",
+    "description": "Shaping the wind",
+    "html_url": "https://github.com/Zarestia-Dev/zarestia-dev",
+    "homepage": null,
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "archived": false,
+    "fork": false,
+    "language": "SCSS",
+    "pushed_at": "2026-07-30T06:49:11Z",
+    "license": {
+      "spdx_id": "MIT"
+    },
+    "topics": []
+  }
+]

@@ -1,13 +1,10 @@
-import { MatIcon } from '@angular/material/icon';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
-import { Component, inject, computed, ChangeDetectionStrategy } from '@angular/core';
-import { TranslationService } from '../../services/translation.service';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { MAINTAINER_GITHUB } from '../../constants/navigation.constants';
 import { GithubService } from '../../services/github.service';
-import { RevealDirective } from '../../directives/reveal.directive';
+import { TranslationService } from '../../services/translation.service';
 
 @Component({
   selector: 'app-profile',
-  imports: [MatIcon, MatProgressSpinner, RevealDirective],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,15 +12,23 @@ import { RevealDirective } from '../../directives/reveal.directive';
 export class Profile {
   protected readonly i18n = inject(TranslationService);
   protected readonly github = inject(GithubService);
+  protected readonly githubUrl = MAINTAINER_GITHUB;
+  protected readonly numbers = computed(() => new Intl.NumberFormat(this.i18n.locale()));
+  protected readonly percents = computed(() => new Intl.NumberFormat(this.i18n.locale(), {
+    style: 'percent', maximumFractionDigits: 1,
+  }));
+  protected readonly website = computed(() => {
+    const blog = this.github.profile()?.blog?.trim();
+    if (!blog) return null;
+    try {
+      const url = new URL(blog.includes('://') ? blog : `https://${blog}`);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+    } catch {
+      return null;
+    }
+  });
 
-  protected readonly chartLanguages = computed(() => this.github.topLanguages());
-  protected readonly joinedDate = computed(() => {
-    const p = this.github.profile();
-    if (!p) return '';
-    return p.createdAt.slice(0, 7).replace('-', ' / ');
-  });
-  protected readonly blogUrl = computed(() => {
-    const p = this.github.profile();
-    return p ? this.github.normalizeUrl(p.blog) : null;
-  });
+  constructor() {
+    void this.github.loadProfile();
+  }
 }

@@ -9,9 +9,24 @@ module.exports = defineConfig([
       "dist/**",
       ".angular/**",
       "node_modules/**",
+      "playwright-report/**",
+      "test-results/**",
       "src/generated/**",
       "src/**/*.spec.ts",
     ],
+  },
+  {
+    files: ["playwright.config.mjs", "tests/**/*.mjs"],
+    extends: [eslint.configs.recommended],
+    languageOptions: {
+      globals: {
+        document: "readonly",
+        localStorage: "readonly",
+        navigator: "readonly",
+        process: "readonly",
+        URL: "readonly",
+      },
+    },
   },
   {
     files: ["**/*.ts"],

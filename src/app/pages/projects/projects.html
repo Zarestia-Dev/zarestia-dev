@@ -1,185 +1,83 @@
-<div class="page-projects page-enter">
+<section class="wrap page" aria-labelledby="projects-heading">
+  <header class="page-head enter">
+    <p class="kicker">{{ i18n.t('projects.eyebrow') }}</p>
+    <h1 id="projects-heading" class="display">{{ i18n.t('projects.title') }}</h1>
+    <p class="lead">{{ i18n.t('projects.subtitle') }}</p>
+  </header>
 
-  <!-- ============ HEADER ============ -->
-  <section class="projects-hero">
-    <div class="container">
-      <span class="pill projects-hero__eyebrow animate-fade-in-up delay-1">
-        <span class="eyebrow-dot" aria-hidden="true"></span>
-        {{ i18n.t('projects.eyebrow') }}
-      </span>
-      <h1 class="projects-hero__title animate-fade-in-up delay-2">
-        {{ i18n.t('projects.title.line1') }}
-        <span class="text-gradient">{{ i18n.t('projects.title.line2') }}</span>
-      </h1>
-      <p class="projects-hero__subtitle animate-fade-in-up delay-3">
-        {{ i18n.t('projects.subtitle') }}
-      </p>
-    </div>
-  </section>
-
-  <!-- ============ LOADING STATE ============ -->
-  @if (github.loading() && github.repos().length === 0) {
-    <section class="projects-loading">
-      <div class="container">
-        <div class="loading-grid">
-          @for (i of skeletonCards; track i) {
-            <div class="skeleton-card">
-              <div class="skeleton-card__header">
-                <div class="skeleton skeleton--icon"></div>
-                <div class="skeleton skeleton--title"></div>
-              </div>
-              <div class="skeleton skeleton--line"></div>
-              <div class="skeleton skeleton--line skeleton--short"></div>
-              <div class="skeleton-card__footer">
-                <div class="skeleton skeleton--tag"></div>
-                <div class="skeleton skeleton--tag"></div>
-                <div class="skeleton skeleton--tag"></div>
-              </div>
-            </div>
-          }
-        </div>
-        <div class="loading-indicator">
-          <mat-spinner diameter="32"></mat-spinner>
-          <span>{{ i18n.t('common.loading') }}</span>
-        </div>
-      </div>
-    </section>
-  }
-
-  <!-- ============ ERROR STATE ============ -->
-  @else if (github.error() && github.repos().length === 0) {
-    <section class="projects-error">
-      <div class="container">
-        <div class="error-card">
-          <mat-icon class="icon-xl">cloud_off</mat-icon>
-          <p class="error-text">{{ i18n.t('common.loadError') }}</p>
-          <button type="button" class="btn btn--outline btn--sm" (click)="github.refresh()">
-            <mat-icon class="icon-sm">refresh</mat-icon>
-            {{ i18n.t('common.retry') }}
+  <div class="filter-panel">
+    <div class="filter-main">
+      <label class="search">
+        <span class="icon" aria-hidden="true">search</span>
+        <span class="sr-only">{{ i18n.t('projects.search') }}</span>
+        <input #search type="search" [value]="query()" [placeholder]="i18n.t('projects.search')"
+          (input)="query.set(search.value); updateUrl()">
+      </label>
+      <div class="status-picker" role="group" [attr.aria-label]="i18n.t('projects.status.label')">
+        @for (value of statuses; track value) {
+          <button type="button" [attr.aria-pressed]="status() === value" (click)="status.set(value); updateUrl()">
+            {{ i18n.t('projects.filter.' + value) }}
           </button>
-        </div>
-      </div>
-    </section>
-  }
-
-  <!-- ============ TOOLBAR + GRID ============ -->
-  @else {
-    <section class="projects-toolbar">
-      <div class="container">
-        <div class="toolbar">
-          <div class="toolbar-filters" role="tablist" [attr.aria-label]="i18n.t('projects.eyebrow')">
-            @for (filter of filters; track filter.value) {
-              <button
-                type="button"
-                class="filter-chip"
-                [class.active]="activeFilter() === filter.value"
-                role="tab"
-                [attr.aria-selected]="activeFilter() === filter.value"
-                (click)="setFilter(filter.value)"
-              >
-                {{ i18n.t(filter.labelKey) }}
-              </button>
-            }
-          </div>
-
-          <div class="toolbar-sort">
-            <span class="toolbar-sort__label">{{ i18n.t('projects.sort.label') }}</span>
-            <div class="sort-group" role="group" [attr.aria-label]="i18n.t('projects.sort.label')">
-              @for (opt of sortOptions; track opt.value) {
-                <button
-                  type="button"
-                  class="sort-btn"
-                  [class.active]="sortBy() === opt.value"
-                  (click)="setSort(opt.value)"
-                >{{ i18n.t(opt.labelKey) }}</button>
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="projects-grid-section">
-      <div class="container">
-        @if (filteredRepos().length > 0) {
-          <div class="projects-grid">
-            @for (project of filteredRepos(); track project.name; let i = $index) {
-              <article
-                class="proj-card"
-                [class]="accentClass(project)"
-                appReveal
-                [appRevealDelay]="(i % 6) * 60"
-              >
-                <div class="proj-card__bar" aria-hidden="true"></div>
-
-                <header class="proj-card__head">
-                  <span class="proj-card__icon">
-                    <mat-icon class="icon-md">view_list</mat-icon>
-                  </span>
-                  <div class="proj-card__title-row">
-                    <h3 class="proj-card__name">{{ project.name }}</h3>
-                    <span class="proj-card__status" [class]="'status--' + (project.isArchived ? 'archived' : (project.isFork ? 'fork' : 'active'))">
-                      {{ i18n.t(statusKey(project)) }}
-                    </span>
-                  </div>
-                </header>
-
-                <p class="proj-card__tagline">{{ project.description || '' }}</p>
-
-                @if (project.topics.length > 0) {
-                  <div class="proj-card__tags">
-                    @for (tag of project.topics.slice(0, 5); track tag) {
-                      <span class="tag">{{ tag }}</span>
-                    }
-                  </div>
-                }
-
-                <footer class="proj-card__footer">
-                  <div class="proj-card__stats">
-                    <span class="proj-stat">
-                      <mat-icon class="icon-sm">star</mat-icon>
-                      {{ github.formatCount(project.stars) }}
-                    </span>
-                    <span class="proj-stat">
-                      <mat-icon class="icon-sm">call_split</mat-icon>
-                      {{ project.forks }}
-                    </span>
-                    @if (project.primaryLanguage) {
-                      <span class="proj-stat">
-                        <span class="lang-dot" [style.background]="project.primaryLanguageColor || 'currentColor'"></span>
-                        {{ project.primaryLanguage }}
-                      </span>
-                    }
-                  </div>
-                  <span class="proj-stat proj-stat--muted">
-                    <mat-icon class="icon-sm">event</mat-icon>
-                    {{ github.formatDate(project.pushedAt) }}
-                  </span>
-                </footer>
-
-                <div class="proj-card__actions">
-                  <a [href]="project.url" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm">
-                    <mat-icon class="icon-sm">code</mat-icon>
-                    {{ i18n.t('projects.viewSource') }}
-                  </a>
-                  @if (project.homepageUrl) {
-                    <a [href]="project.homepageUrl" target="_blank" rel="noopener noreferrer" class="btn btn--ghost btn--sm">
-                      <mat-icon class="icon-sm">description</mat-icon>
-                      {{ i18n.t('projects.viewDocs') }}
-                    </a>
-                  }
-                </div>
-              </article>
-            }
-          </div>
-        } @else {
-          <div class="empty-state">
-            <mat-icon class="icon-xl">search</mat-icon>
-            <h3>{{ i18n.t('projects.empty.title') }}</h3>
-            <p>{{ i18n.t('projects.empty.desc') }}</p>
-          </div>
         }
       </div>
-    </section>
+    </div>
+    <div class="filter-selects">
+      <div>
+        <label for="project-category">{{ i18n.t('projects.category') }}</label>
+        <select id="project-category" #category [value]="kind()" (change)="kind.set(category.value); updateUrl()">
+          @for (value of kinds; track value) {
+            <option [value]="value" [selected]="value === kind()">{{ i18n.t('projects.kind.' + value) }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="project-language">{{ i18n.t('projects.language') }}</label>
+        <select id="project-language" #lang [value]="language()" (change)="language.set(lang.value); updateUrl()">
+          <option value="" [selected]="!language()">{{ i18n.t('projects.allLanguages') }}</option>
+          @if (language() && !languages().includes(language())) {
+            <option [value]="language()" [selected]="true">{{ language() }}</option>
+          }
+          @for (value of languages(); track value) {
+            <option [value]="value" [selected]="value === language()">{{ value }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="project-sort">{{ i18n.t('projects.sort.label') }}</label>
+        <select id="project-sort" #order [value]="sort()" (change)="sort.set(order.value); updateUrl()">
+          @for (value of sorts; track value) {
+            <option [value]="value" [selected]="value === sort()">{{ i18n.t('projects.sort.' + value) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary">
+    <p role="status">{{ i18n.t(results().length === 1 ? 'projects.count.one' : 'projects.count.other', { count: results().length }) }}</p>
+    @if (hasFilters()) {
+      <button type="button" class="reset" (click)="reset(); search.focus()">{{ i18n.t('projects.reset') }}</button>
+    }
+  </div>
+
+  @if (github.liveError() || github.syncing()) {
+    <div class="data-notice">
+      <p role="status">{{ i18n.t(github.liveError() ? 'projects.offline' : 'projects.syncing') }}</p>
+      @if (github.liveError()) {
+        <button class="reset" type="button" (click)="github.refreshRepositories()">{{ i18n.t('common.retry') }}</button>
+      }
+    </div>
   }
-</div>
+  @if (results().length) {
+    <div class="projects-grid">
+      @for (repo of results(); track repo.nameWithOwner) { <app-project-card [repo]="repo" /> }
+    </div>
+  } @else {
+    <div class="panel empty">
+      <span class="icon" aria-hidden="true">folder_open</span>
+      <h2>{{ i18n.t('projects.empty.title') }}</h2>
+      <p>{{ i18n.t('projects.empty.desc') }}</p>
+      <a class="text-link" [href]="githubUrl">GitHub <span class="icon" aria-hidden="true">arrow_outward</span></a>
+    </div>
+  }
+</section>

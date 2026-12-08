@@ -1,81 +1,45 @@
-import { MatIcon } from '@angular/material/icon';
 import {
-  Component,
-  HostListener,
-  inject,
-  signal,
-  ChangeDetectionStrategy,
+  afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, Injector, signal, viewChild,
 } from '@angular/core';
-import { TabService, AppTab } from '../../services/tab.service';
+import { GITHUB_ORG, NAV_LINKS } from '../../constants/navigation.constants';
+import { AppTab, TabService } from '../../services/tab.service';
 import { ThemeService } from '../../services/theme.service';
 import { TranslationService } from '../../services/translation.service';
-import { NAV_LINKS } from '../../constants/navigation.constants';
-import { LanguageSwitcher } from '../language-switcher/language-switcher';
-
-// ============================================================================
-// NAVBAR — fixed top navigation.
-// - Logo (brand SVG) + name → click → home
-// - Desktop nav links (signal-driven active state, i18n labels)
-// - Language switcher (TR/EN dropdown)
-// - Theme toggle (light / dark / system)
-// - Mobile hamburger → slide-down menu
-// - Subtle "scrolled" state: shrinks + adds backdrop blur after 50px scroll
-// ============================================================================
 
 @Component({
   selector: 'app-navbar',
-  imports: [MatIcon, LanguageSwitcher],
   templateUrl: './navbar.html',
   styleUrl: './navbar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'closeFromKeyboard()', '(window:popstate)': 'menuOpen.set(false)' },
 })
 export class Navbar {
-  protected readonly tabService = inject(TabService);
-  protected readonly themeService = inject(ThemeService);
+  protected readonly tabs = inject(TabService);
+  protected readonly theme = inject(ThemeService);
   protected readonly i18n = inject(TranslationService);
-
   protected readonly navLinks = NAV_LINKS;
+  protected readonly githubUrl = GITHUB_ORG;
+  protected readonly menuOpen = signal(false);
+  private readonly injector = inject(Injector);
+  private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
+  private readonly navigation = viewChild<ElementRef<HTMLElement>>('navigation');
 
-  readonly isScrolled = signal(false);
-  readonly isMobileMenuOpen = signal(false);
-
-  @HostListener('window:scroll', [])
-  onWindowScroll(): void {
-    this.isScrolled.set(window.scrollY > 50);
+  protected go(event: MouseEvent, tab: AppTab): void {
+    if (this.tabs.navigate(event, tab)) this.menuOpen.set(false);
   }
 
-  @HostListener('window:resize', [])
-  onResize(): void {
-    if (window.innerWidth > 860 && this.isMobileMenuOpen()) {
-      this.isMobileMenuOpen.set(false);
+  protected toggleMenu(): void {
+    this.menuOpen.update((open) => !open);
+    if (this.menuOpen()) {
+      afterNextRender(() => {
+        this.navigation()?.nativeElement.querySelector('a')?.focus();
+      }, { injector: this.injector });
     }
   }
 
-  setTab(tab: AppTab): void {
-    this.tabService.setTab(tab);
-    this.closeMobileMenu();
-  }
-
-  toggleMobileMenu(): void {
-    this.isMobileMenuOpen.update((v) => !v);
-  }
-
-  closeMobileMenu(): void {
-    this.isMobileMenuOpen.set(false);
-  }
-
-  cycleTheme(): void {
-    this.themeService.cycle();
-  }
-
-  themeIcon(): string {
-    const mode = this.themeService.mode();
-    if (mode === 'light') return 'light_mode';
-    if (mode === 'dark')  return 'dark_mode';
-    return 'brightness_auto';
-  }
-
-  themeLabel(): string {
-    return this.i18n.t('common.theme.' + this.themeService.mode());
+  protected closeFromKeyboard(): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    this.menuButton()?.nativeElement.focus();
   }
 }

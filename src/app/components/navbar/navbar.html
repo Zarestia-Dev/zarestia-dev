@@ -1,95 +1,41 @@
-<nav class="navbar" [class.scrolled]="isScrolled()">
-  <div class="navbar-container">
-    <!-- Brand -->
-    <a
-      class="brand"
-      (click)="setTab('home')"
-      (keydown.enter)="setTab('home')"
-      tabindex="0"
-      [attr.aria-label]="i18n.t('brand.name')"
-    >
-      <span class="brand-mark">
-        <img src="logo.svg" alt="" class="brand-img" />
-        <span class="brand-mark__halo" aria-hidden="true"></span>
-      </span>
-      <span class="brand-text">{{ i18n.t('brand.name') }}</span>
+<header class="header">
+  <div class="wrap header-inner">
+    <a class="brand" [href]="tabs.href('home')" (click)="go($event, 'home')"
+      [attr.aria-current]="tabs.currentTab() === 'home' ? 'page' : null">
+      <img src="logo.svg" width="30" height="30" alt="">
+      <span>Zarestia<span class="brand-dot">.</span></span>
     </a>
-
-    <!-- Desktop nav links -->
-    <div class="nav-links" role="navigation" aria-label="Primary">
-      @for (link of navLinks; track link.tab) {
-        <button
-          type="button"
-          class="nav-link"
-          [class.active]="tabService.currentTab() === link.tab"
-          (click)="setTab(link.tab)"
-          [attr.aria-current]="tabService.currentTab() === link.tab ? 'page' : null"
-        >
-          <mat-icon class="icon-sm">{{ link.icon }}</mat-icon>
-          <span>{{ i18n.t(link.labelKey) }}</span>
-        </button>
+    <nav #navigation class="nav" id="site-navigation" [class.open]="menuOpen()" [attr.aria-label]="i18n.t('nav.main')">
+      @for (tab of navLinks; track tab) {
+        <a [href]="tabs.href(tab)" (click)="go($event, tab)" [attr.aria-current]="tabs.currentTab() === tab ? 'page' : null">
+          {{ i18n.t('nav.' + tab) }}
+        </a>
       }
-    </div>
-
-    <!-- Desktop right cluster: language + theme -->
-    <div class="nav-actions">
-      <app-language-switcher></app-language-switcher>
-
-      <button
-        type="button"
-        class="theme-toggle"
-        (click)="cycleTheme()"
-        [attr.aria-label]="i18n.t('nav.theme') + ': ' + themeLabel()"
-        [title]="i18n.t('nav.theme') + ': ' + themeLabel()"
-      >
-        <mat-icon class="icon-sm">{{ themeIcon() }}</mat-icon>
-        <span class="theme-toggle__label hide-mobile">{{ themeLabel() }}</span>
+      <a class="mobile-github" [href]="githubUrl">GitHub <span class="icon" aria-hidden="true">arrow_outward</span></a>
+    </nav>
+    <div class="utilities">
+      <label class="language">
+        <span class="sr-only">{{ i18n.t('nav.language') }}</span>
+        <span class="icon" aria-hidden="true">language</span>
+        <span aria-hidden="true">{{ i18n.currentLanguage().shortLabel }}</span>
+        <select #languagePicker (change)="i18n.setLocale(languagePicker.value)">
+          @for (language of i18n.languages; track language.code) {
+            <option [value]="language.code" [attr.lang]="language.code" [selected]="language.code === i18n.locale()">
+              {{ language.label }}
+            </option>
+          }
+        </select>
+      </label>
+      <button class="theme" type="button" (click)="theme.cycle()"
+        [attr.aria-label]="i18n.t('nav.themeMode', { mode: i18n.t('common.theme.' + theme.mode()) })"
+        [attr.title]="i18n.t('nav.themeMode', { mode: i18n.t('common.theme.' + theme.mode()) })">
+        <span class="icon" aria-hidden="true">{{ theme.mode() === 'system' ? 'computer' : theme.resolved() === 'dark' ? 'dark_mode' : 'light_mode' }}</span>
       </button>
-
-      <!-- Mobile hamburger -->
-      <button
-        type="button"
-        class="hamburger"
-        [class.open]="isMobileMenuOpen()"
-        (click)="toggleMobileMenu()"
-        [attr.aria-expanded]="isMobileMenuOpen()"
-        [attr.aria-label]="i18n.t('nav.menu')"
-      >
-        <span></span>
-        <span></span>
-        <span></span>
+      <a class="button secondary desktop-github" [href]="githubUrl">GitHub <span class="icon" aria-hidden="true">arrow_outward</span></a>
+      <button #menuButton class="menu" type="button" aria-controls="site-navigation" [attr.aria-expanded]="menuOpen()"
+        [attr.aria-label]="i18n.t(menuOpen() ? 'nav.close' : 'nav.menu')" (click)="toggleMenu()">
+        <span class="icon" aria-hidden="true">{{ menuOpen() ? 'close' : 'menu' }}</span>
       </button>
     </div>
   </div>
-
-  <!-- Mobile dropdown menu -->
-  <div class="mobile-menu" [class.open]="isMobileMenuOpen()">
-    <!-- Mobile-only: language + theme controls at top of menu -->
-    <div class="mobile-controls">
-      <app-language-switcher></app-language-switcher>
-      <button
-        type="button"
-        class="mobile-theme"
-        (click)="cycleTheme()"
-      >
-        <mat-icon class="icon-md">{{ themeIcon() }}</mat-icon>
-        <span>{{ i18n.t('nav.theme') }}: {{ themeLabel() }}</span>
-      </button>
-    </div>
-
-    @for (link of navLinks; track link.tab) {
-      <button
-        type="button"
-        class="mobile-link"
-        [class.active]="tabService.currentTab() === link.tab"
-        (click)="setTab(link.tab)"
-      >
-        <mat-icon class="icon-md">{{ link.icon }}</mat-icon>
-        <span class="mobile-link__text">
-          <span class="mobile-link__label">{{ i18n.t(link.labelKey) }}</span>
-          <span class="mobile-link__desc">{{ i18n.t(link.descriptionKey) }}</span>
-        </span>
-      </button>
-    }
-  </div>
-</nav>
+</header>

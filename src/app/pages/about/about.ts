@@ -1,23 +1,16 @@
-import { MatIcon } from '@angular/material/icon';
-import { Component, inject, computed, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { GITHUB_ORG } from '../../constants/navigation.constants';
+import { TabService } from '../../services/tab.service';
 import { TranslationService } from '../../services/translation.service';
-import { GithubService } from '../../services/github.service';
-import { environment } from '../../../environments/environment';
-import { RevealDirective } from '../../directives/reveal.directive';
 
 @Component({
   selector: 'app-about',
-  imports: [MatIcon, RevealDirective],
   templateUrl: './about.html',
   styleUrl: './about.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class About {
   protected readonly i18n = inject(TranslationService);
-  protected readonly github = inject(GithubService);
-
-  // Safe URL that works even before GitHub data loads
-  protected readonly githubUrl = computed(() => {
-    return this.github.profile()?.htmlUrl ?? environment.githubOrgUrl;
-  });
+  protected readonly tabs = inject(TabService);
+  protected readonly githubUrl = GITHUB_ORG;
 }

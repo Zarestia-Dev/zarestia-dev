@@ -1,16 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
-// ============================================================================
-// TAB SERVICE — single source of truth for the "current page".
-//
-// Mirrors the reference project's pattern: a signal-backed tab value synced
-// to `window.location.pathname` via pushState. No Angular Router is used;
-// the App component uses @switch on currentTab() to render the active page.
-// ============================================================================
-
 export type AppTab = 'home' | 'about' | 'projects' | 'profile' | 'support';
 
-const PATH_MAP: Record<AppTab, string> = {
+const PATHS: Record<AppTab, string> = {
   home: '',
   about: 'about',
   projects: 'projects',
@@ -18,48 +10,36 @@ const PATH_MAP: Record<AppTab, string> = {
   support: 'support',
 };
 
-const PATH_TO_TAB: { match: RegExp; tab: AppTab }[] = [
-  { match: /^\/about/,    tab: 'about' },
-  { match: /^\/projects/, tab: 'projects' },
-  { match: /^\/profile/,  tab: 'profile' },
-  { match: /^\/support/,  tab: 'support' },
-];
-
 @Injectable({ providedIn: 'root' })
 export class TabService {
-  /** Reads <base href> baked in by Angular build. '' in dev, '/zarestia' in prod. */
-  public get basePath(): string {
-    if (typeof document === 'undefined') return '';
-    const href = document.querySelector('base')?.getAttribute('href') ?? '/';
-    return href === '/' ? '' : href.replace(/\/$/, '');
-  }
-
+  private readonly basePath = new URL(document.baseURI).pathname.replace(/\/$/, '');
   readonly currentTab = signal<AppTab>(this.readTabFromPath());
 
-  /** Switch tab, update the URL, and scroll back to the top of the page. */
-  setTab(tab: AppTab): void {
-    if (this.currentTab() === tab) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    this.currentTab.set(tab);
-    window.scrollTo(0, 0);
-    const suffix = PATH_MAP[tab];
-    const path = suffix ? `${this.basePath}/${suffix}` : `${this.basePath}/`;
-    history.pushState(null, '', path);
+  href(tab: AppTab): string {
+    return `${this.basePath}/${PATHS[tab]}`;
   }
 
-  /** Re-sync the signal to the current URL (used on popstate). */
+  navigate(event: MouseEvent, tab: AppTab): true | undefined {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+
+    event.preventDefault();
+    if (this.currentTab() !== tab || location.pathname !== this.href(tab) || location.hash) {
+      history.pushState(null, '', this.href(tab));
+      this.currentTab.set(tab);
+    }
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return true;
+  }
+
   syncFromUrl(): void {
     this.currentTab.set(this.readTabFromPath());
   }
 
   private readTabFromPath(): AppTab {
-    if (typeof window === 'undefined') return 'home';
-    const path = window.location.pathname.replace(this.basePath, '');
-    for (const { match, tab } of PATH_TO_TAB) {
-      if (match.test(path)) return tab;
-    }
-    return 'home';
+    const path = location.pathname.slice(this.basePath.length).replace(/^\/|\/$/g, '');
+    return (Object.keys(PATHS) as AppTab[]).find((tab) => PATHS[tab] === path) ?? 'home';
   }
 }
