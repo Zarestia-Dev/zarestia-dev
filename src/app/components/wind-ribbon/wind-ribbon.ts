@@ -8,10 +8,7 @@ const HEIGHT = 460;
 const CYCLE_MS = 8200;
 const STRANDS = 31;
 
-const COLORS = {
-  light: ['#768c4c', '#2b593b', '#829a4c', '#486748'],
-  dark: ['#789958', '#c2da96', '#e0eda6', '#8db379'],
-};
+type RibbonColors = readonly [lavender: string, middle: string, green: string];
 
 @Component({
   selector: 'app-wind-ribbon',
@@ -21,7 +18,6 @@ const COLORS = {
       display: block;
       aspect-ratio: 1.42;
       pointer-events: none;
-      background: radial-gradient(ellipse at 47% 51%, var(--accent-bg), transparent 67%);
     }
     canvas { display: block; width: 100%; height: 100%; }
   `,
@@ -47,12 +43,19 @@ export class WindRibbon {
     const context = canvas.getContext('2d');
     if (!context) return;
 
+    const styles = getComputedStyle(canvas);
+    const lavender = styles.getPropertyValue('--tia-lavender').trim();
+    const green = styles.getPropertyValue('--tia-green').trim();
+    const palette = {
+      light: [lavender, styles.getPropertyValue('--tia-collar').trim(), green],
+      dark: [lavender, styles.getPropertyValue('--tia-lime').trim(), green],
+    } as const;
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let phase: number | null = null;
     let frameId: number | undefined;
     let visible = false;
 
-    this.repaint = () => this.draw(context, phase);
+    this.repaint = () => this.draw(context, phase, palette[this.theme.resolved()]);
 
     const resize = (): void => {
       const { width, height } = canvas.getBoundingClientRect();
@@ -105,19 +108,17 @@ export class WindRibbon {
     });
   }
 
-  private draw(context: CanvasRenderingContext2D, phase: number | null): void {
+  private draw(context: CanvasRenderingContext2D, phase: number | null, [lavender, middle, green]: RibbonColors): void {
     const { width, height } = context.canvas;
     context.setTransform(width / WIDTH, 0, 0, height / HEIGHT, 0, 0);
     context.clearRect(0, 0, WIDTH, HEIGHT);
 
-    const [olive, green, lime, sage] = COLORS[this.theme.resolved()];
     const gradient = context.createLinearGradient(0, 340, WIDTH, 130);
-    gradient.addColorStop(0, `${olive}00`);
-    gradient.addColorStop(.15, sage);
-    gradient.addColorStop(.42, green);
-    gradient.addColorStop(.7, lime);
-    gradient.addColorStop(.87, olive);
-    gradient.addColorStop(1, `${sage}00`);
+    gradient.addColorStop(0, `${lavender}00`);
+    gradient.addColorStop(.24, lavender);
+    gradient.addColorStop(.47, middle);
+    gradient.addColorStop(.78, green);
+    gradient.addColorStop(1, `${green}00`);
     context.strokeStyle = gradient;
 
     for (let index = 0; index < STRANDS; index++) {

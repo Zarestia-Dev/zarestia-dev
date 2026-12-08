@@ -97,7 +97,8 @@ export class ThemeService {
 
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#131c15' : '#f8f8ef');
+      const paper = getComputedStyle(root).getPropertyValue('--paper').trim();
+      if (paper) meta.setAttribute('content', paper);
     }
   }
 

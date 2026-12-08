@@ -60,6 +60,10 @@ the selected projects independently.
 
 ## Assets
 
+The palette samples hair white, kimono lavender, belt charcoal, hair and belt
+greens, and iris gold from the original character icon in Git history
+(`d3dc627:public/logo.png`).
+
 The Home page draws its wind ribbon with the browser's Canvas 2D API. The
 ribbon animates while visible and respects the system's reduced-motion setting.
 The wide background caps the canvas backing resolution at one pixel per CSS pixel.

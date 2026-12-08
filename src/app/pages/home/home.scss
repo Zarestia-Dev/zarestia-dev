@@ -33,12 +33,12 @@
   padding: clamp(24px, 5vw, 59px);
   overflow: hidden;
   border-radius: 15px;
-  background: radial-gradient(ellipse at 99% 105%, #435d2a 0, transparent 58%), #1c3222;
-  color: #fafaf0;
+  background: var(--feature-bg);
+  color: var(--tia-white);
 }
-.support-inner .kicker { color: #dfed99; }
+.support-inner .kicker { color: var(--tia-lime); }
 .support-inner .section-title { margin-block: 11px 15px; font-size: var(--section-title-size, clamp(2.7rem, 4.9vw, 4.5rem)); }
-.support-inner p:last-child { color: #d7e2cd; max-width: 47ch; }
+.support-inner p:last-child { color: var(--tia-lavender); max-width: 47ch; }
 .support-inner .button { flex-shrink: 0; }
 
 @media (max-width: 760px) {

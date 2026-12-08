@@ -5,13 +5,13 @@
   gap: 20px 30px;
   padding: clamp(22px, 4.5vw, 56px);
   border-radius: 14px;
-  background: radial-gradient(ellipse at 96% 0%, #435d2a 0%, transparent 60%), #1c3222;
-  color: #fafaf0;
+  background: var(--feature-bg);
+  color: var(--tia-white);
   animation: enter .65s var(--ease) 90ms both;
 }
-.sponsors div > .icon { color: #dfed99; font-size: 1.65rem; }
+.sponsors div > .icon { color: var(--tia-lime); font-size: 1.65rem; }
 .sponsors .section-title { margin-block: 10px; font-size: clamp(2.5rem, 4.8vw, 4.5rem); }
-.sponsors p { max-width: 52ch; color: #e1ead8; }
+.sponsors p { max-width: 52ch; color: var(--tia-lavender); }
 .sponsors .button { flex-shrink: 0; }
 .contribute { margin-top: clamp(31px, 5vw, 63px); }
 .contribute > h2 { font-size: clamp(2.6rem, 5vw, 4.1rem); }
