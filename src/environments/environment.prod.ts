@@ -5,8 +5,8 @@ export const environment = {
   // The site fetches profile/repos/languages at runtime from this proxy, so no
   // manual rebuild is needed when GitHub data changes.
   githubProxyUrl: 'https://github-proxy.hakanismail53.workers.dev',
-  // Personal GitHub username (for profile data: avatar, bio, followers)
-  githubUsername: 'Hakanbaban53',
-  // Organization GitHub name (for repos + language breakdown)
-  githubOrgName: 'Zarestia-Dev',
+  githubOrgId: 235151911,
+  githubUserId: 93117749,
+  maintainerGithubUrl: 'https://github.com/Hakanbaban53',
+  githubSponsorsUrl: 'https://github.com/sponsors/Hakanbaban53',
 };

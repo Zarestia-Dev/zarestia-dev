@@ -70,7 +70,7 @@
   }
   @if (results().length) {
     <div class="projects-grid">
-      @for (repo of results(); track repo.nameWithOwner) { <app-project-card [repo]="repo" /> }
+      @for (repo of results(); track repo.id) { <app-project-card [repo]="repo" /> }
     </div>
   } @else {
     <div class="panel empty">

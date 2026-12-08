@@ -12,7 +12,7 @@ import { TranslationService } from '../../services/translation.service';
 export class Profile {
   protected readonly i18n = inject(TranslationService);
   protected readonly github = inject(GithubService);
-  protected readonly githubUrl = MAINTAINER_GITHUB;
+  protected readonly githubUrl = computed(() => this.github.profile()?.html_url ?? MAINTAINER_GITHUB);
   protected readonly numbers = computed(() => new Intl.NumberFormat(this.i18n.locale()));
   protected readonly percents = computed(() => new Intl.NumberFormat(this.i18n.locale(), {
     style: 'percent', maximumFractionDigits: 1,

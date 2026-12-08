@@ -1,7 +1,7 @@
 [
   {
+    "id": 1078659603,
     "name": "Scoop-Extras",
-    "full_name": "Zarestia-Dev/Scoop-Extras",
     "description": "📦 The Extras bucket for Scoop.",
     "html_url": "https://github.com/Zarestia-Dev/Scoop-Extras",
     "homepage": "https://scoop.sh",
@@ -17,8 +17,8 @@
     "topics": []
   },
   {
+    "id": 1067866512,
     "name": "flathub",
-    "full_name": "Zarestia-Dev/flathub",
     "description": "Issue tracker and new submissions",
     "html_url": "https://github.com/Zarestia-Dev/flathub",
     "homepage": "https://docs.flathub.org/docs/for-app-authors/submission",
@@ -34,8 +34,8 @@
     "topics": []
   },
   {
+    "id": 1066569296,
     "name": "homebrew-zarestia",
-    "full_name": "Zarestia-Dev/homebrew-zarestia",
     "description": null,
     "html_url": "https://github.com/Zarestia-Dev/homebrew-zarestia",
     "homepage": null,
@@ -49,8 +49,8 @@
     "topics": []
   },
   {
+    "id": 973502326,
     "name": "rclone-manager",
-    "full_name": "Zarestia-Dev/rclone-manager",
     "description": "RClone Manager is a cross-platform GUI application designed to help users manage Rclone remotes efficiently.",
     "html_url": "https://github.com/Zarestia-Dev/rclone-manager",
     "homepage": "https://hakanismail.info/zarestia/rclone-manager/",
@@ -80,8 +80,8 @@
     ]
   },
   {
+    "id": 1068963156,
     "name": "rclone-manager-website",
-    "full_name": "Zarestia-Dev/rclone-manager-website",
     "description": "Official website for RClone Manager – docs, downloads, and project info",
     "html_url": "https://github.com/Zarestia-Dev/rclone-manager-website",
     "homepage": "https://hakanismail.info/zarestia/rclone-manager/",
@@ -102,8 +102,8 @@
     ]
   },
   {
+    "id": 1123104843,
     "name": "rcman",
-    "full_name": "Zarestia-Dev/rcman",
     "description": "Framework-agnostic settings management with schema, backup/restore, secrets and derive macro support",
     "html_url": "https://github.com/Zarestia-Dev/rcman",
     "homepage": "",
@@ -125,8 +125,8 @@
     ]
   },
   {
+    "id": 1272213112,
     "name": "winget-pkgs",
-    "full_name": "Zarestia-Dev/winget-pkgs",
     "description": "The Microsoft community Windows Package Manager manifest repository",
     "html_url": "https://github.com/Zarestia-Dev/winget-pkgs",
     "homepage": "",
@@ -142,8 +142,8 @@
     "topics": []
   },
   {
+    "id": 1078749235,
     "name": "zarestia-choco",
-    "full_name": "Zarestia-Dev/zarestia-choco",
     "description": null,
     "html_url": "https://github.com/Zarestia-Dev/zarestia-choco",
     "homepage": null,
@@ -159,8 +159,8 @@
     "topics": []
   },
   {
+    "id": 1288534786,
     "name": "zarestia-dev",
-    "full_name": "Zarestia-Dev/zarestia-dev",
     "description": "Shaping the wind",
     "html_url": "https://github.com/Zarestia-Dev/zarestia-dev",
     "homepage": null,

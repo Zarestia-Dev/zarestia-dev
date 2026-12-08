@@ -5,5 +5,5 @@ export const NAV_LINKS: readonly AppTab[] = ['projects', 'about', 'profile', 'su
 
 export const GITHUB_ORG = environment.githubOrgUrl;
 export const GITHUB_REPOS = `${GITHUB_ORG}?tab=repositories`;
-export const MAINTAINER_GITHUB = `https://github.com/${environment.githubUsername}`;
-export const GITHUB_SPONSORS = `https://github.com/sponsors/${environment.githubUsername}`;
+export const MAINTAINER_GITHUB = environment.maintainerGithubUrl;
+export const GITHUB_SPONSORS = environment.githubSponsorsUrl;

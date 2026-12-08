@@ -2,9 +2,16 @@ import { test as base, expect } from '@playwright/test';
 
 const organization = 'Zarestia-Dev';
 const githubHosts = new Set(['api.github.com', 'github-proxy.hakanismail53.workers.dev']);
+const reposPath = '/organizations/235151911/repos';
+const profilePath = '/user/93117749';
+const RCLONE_MANAGER_ID = 973502326;
+const RCLONE_WEBSITE_ID = 1068963156;
+const RCMAN_ID = 1123104843;
+let nextFixtureId = 2_000_000_000;
 
 export function repository(name, fields = {}) {
   return {
+    id: nextFixtureId++,
     name,
     full_name: `${organization}/${name}`,
     html_url: `https://github.com/${organization}/${name}`,
@@ -24,6 +31,7 @@ export function repository(name, fields = {}) {
 
 const repositories = [
   repository('rclone-manager', {
+    id: RCLONE_MANAGER_ID,
     description: 'Manage Rclone remotes',
     homepage: 'https://example.com/rclone-manager/',
     language: 'TypeScript',
@@ -32,12 +40,14 @@ const repositories = [
     license: { spdx_id: 'MIT' },
   }),
   repository('rcman', {
+    id: RCMAN_ID,
     description: 'Settings management library',
     language: 'Rust',
     stargazers_count: 28,
     pushed_at: '2026-02-14T00:00:00Z',
   }),
   repository('rclone-manager-website', {
+    id: RCLONE_WEBSITE_ID,
     description: 'Documentation site',
     language: 'HTML',
     stargazers_count: 9,
@@ -54,6 +64,7 @@ const repositories = [
 ];
 
 const profile = {
+  id: 93117749,
   login: 'Hakanbaban53',
   name: 'Hakan İSMAİL',
   bio: 'Open-source maintainer',
@@ -66,14 +77,14 @@ const profile = {
 };
 
 const languages = {
-  'rclone-manager': { TypeScript: 90, Rust: 5 },
-  rcman: { Rust: 75 },
-  'rclone-manager-website': { TypeScript: 30 },
+  [RCLONE_MANAGER_ID]: { TypeScript: 90, Rust: 5 },
+  [RCMAN_ID]: { Rust: 75 },
+  [RCLONE_WEBSITE_ID]: { TypeScript: 30 },
 };
 
 export const test = base.extend({
   github: [async ({ context }, use) => {
-    const state = { pages: [repositories], requests: [], proxyDown: false, apiDown: false, profileDown: false };
+    const state = { pages: [repositories], profile, requests: [], proxyDown: false, apiDown: false, profileDown: false };
     await context.route((url) => githubHosts.has(url.hostname), async (route) => {
       const url = new URL(route.request().url());
       const proxy = url.hostname !== 'api.github.com';
@@ -81,19 +92,19 @@ export const test = base.extend({
       const pageNumber = Number(url.searchParams.get('page') ?? 1);
       state.requests.push({ proxy, path, page: pageNumber });
 
-      if ((proxy ? state.proxyDown : state.apiDown) || (state.profileDown && path.startsWith('/users/'))) {
+      if ((proxy ? state.proxyDown : state.apiDown) || (state.profileDown && path === profilePath)) {
         await route.fulfill({ status: 503 });
         return;
       }
-      if (path === `/orgs/${organization}/repos`) {
+      if (path === reposPath) {
         await route.fulfill({ json: state.pages[pageNumber - 1] ?? [] });
         return;
       }
-      if (path === '/users/Hakanbaban53') {
-        await route.fulfill({ json: profile });
+      if (path === profilePath) {
+        await route.fulfill({ json: state.profile });
         return;
       }
-      const repo = /^\/repos\/Zarestia-Dev\/([^/]+)\/languages$/.exec(path)?.[1];
+      const repo = /^\/repositories\/(\d+)\/languages$/.exec(path)?.[1];
       await route.fulfill(repo ? { json: languages[repo] ?? {} } : { status: 404 });
     });
     await use(state);

@@ -47,7 +47,9 @@ the first visit and uses English when none of those languages are supported.
 ## Project index
 
 `GithubService` refreshes the organization’s public repositories through the
-configured GitHub proxy, with the public GitHub REST API as a fallback. The
+configured GitHub proxy, with the public GitHub REST API as a fallback. Repository
+listing, profile lookup, language statistics, and featured projects use numeric
+GitHub IDs so renames preserve their identity. The
 index opens with original, non-archived projects. The search, category,
 language, status, and sort controls update the URL so filtered views can be
 shared. New repositories appear under “Other” until assigned a category in
@@ -67,4 +69,6 @@ greens, and iris gold from the original character icon in Git history
 The Home page draws its wind ribbon with the browser's Canvas 2D API. The
 ribbon animates while visible and respects the system's reduced-motion setting.
 The wide background caps the canvas backing resolution at one pixel per CSS pixel.
-Typefaces and icon fonts are served from the app, with licenses in `public/fonts`.
+Typefaces and icon fonts are served from `public/fonts`, alongside their licenses.
+The HTML preloads the initial Latin fonts. Text keeps a system fallback for the
+current page when a web font arrives late, avoiding a visible font swap.

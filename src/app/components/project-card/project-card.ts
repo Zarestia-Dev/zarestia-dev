@@ -1,23 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { GITHUB_REPO_IDS } from '../../constants/github.constants';
 import { GitHubRepo, languageColor } from '../../services/github.service';
 import { TranslationService } from '../../services/translation.service';
 
 export type ProjectKind = 'tools' | 'web' | 'distribution' | 'other';
 
-const PROJECT_DETAILS: Readonly<Record<string, { kind: ProjectKind; icon: string; description?: string }>> = {
-  'rclone-manager': { kind: 'tools', icon: 'devices', description: 'rclone' },
-  'rcman': { kind: 'tools', icon: 'terminal', description: 'rcman' },
-  'rclone-manager-website': { kind: 'web', icon: 'web', description: 'rcloneWeb' },
-  'zarestia-dev': { kind: 'web', icon: 'web', description: 'website' },
-  'homebrew-zarestia': { kind: 'distribution', icon: 'inventory_2', description: 'homebrew' },
-  'zarestia-choco': { kind: 'distribution', icon: 'inventory_2', description: 'choco' },
-  'flathub': { kind: 'distribution', icon: 'inventory_2' },
-  'scoop-extras': { kind: 'distribution', icon: 'inventory_2' },
-  'winget-pkgs': { kind: 'distribution', icon: 'inventory_2' },
+const PROJECT_DETAILS: Readonly<Partial<Record<number, { kind: ProjectKind; icon: string; description?: string }>>> = {
+  [GITHUB_REPO_IDS.rcloneManager]: { kind: 'tools', icon: 'devices', description: 'rclone' },
+  [GITHUB_REPO_IDS.rcman]: { kind: 'tools', icon: 'terminal', description: 'rcman' },
+  [GITHUB_REPO_IDS.rcloneManagerWebsite]: { kind: 'web', icon: 'web', description: 'rcloneWeb' },
+  [GITHUB_REPO_IDS.zarestiaDev]: { kind: 'web', icon: 'web', description: 'website' },
+  [GITHUB_REPO_IDS.homebrewZarestia]: { kind: 'distribution', icon: 'inventory_2', description: 'homebrew' },
+  [GITHUB_REPO_IDS.zarestiaChoco]: { kind: 'distribution', icon: 'inventory_2', description: 'choco' },
+  [GITHUB_REPO_IDS.flathub]: { kind: 'distribution', icon: 'inventory_2' },
+  [GITHUB_REPO_IDS.scoopExtras]: { kind: 'distribution', icon: 'inventory_2' },
+  [GITHUB_REPO_IDS.wingetPkgs]: { kind: 'distribution', icon: 'inventory_2' },
 };
 
 function detailsFor(repo: GitHubRepo) {
-  return PROJECT_DETAILS[repo.name.toLowerCase()] ?? { kind: 'other' as const, icon: 'code' };
+  return PROJECT_DETAILS[repo.id] ?? { kind: 'other' as const, icon: 'code' };
 }
 
 export function projectKind(repo: GitHubRepo): ProjectKind {

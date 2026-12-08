@@ -48,6 +48,46 @@ test('retains the last successful API response across an offline reload', async 
   await expect(page.locator('app-project-card h3')).toHaveText(['cached-project']);
 });
 
+test('retains repositories with IDs from the previous name-keyed cache', async ({ page, github }) => {
+  github.proxyDown = true;
+  github.apiDown = true;
+  await page.addInitScript((repo) => {
+    localStorage.setItem('zarestia-github-repos:v2:Zarestia-Dev', JSON.stringify([repo]));
+  }, repository('previously-cached-project'));
+
+  await page.goto('projects');
+  await expect(page.getByText('GitHub is unavailable.', { exact: false })).toBeVisible();
+  await expect(page.locator('app-project-card h3')).toHaveText(['previously-cached-project']);
+});
+
+test('keeps featured settings and API requests intact when accounts and repositories are renamed', async ({ page, github }) => {
+  const renamedRepoUrl = 'https://github.com/renamed-org/cloud-manager';
+  const renamedUserUrl = 'https://github.com/new-maintainer';
+  github.pages = [[repository('cloud-manager', {
+    id: 973502326,
+    full_name: 'renamed-org/cloud-manager',
+    html_url: renamedRepoUrl,
+    language: 'TypeScript',
+  })]];
+  github.profile = { ...github.profile, login: 'new-maintainer', html_url: renamedUserUrl };
+
+  await page.goto('./');
+  const featured = page.locator('.selected app-project-card');
+  await expect(featured.getByRole('link', { name: 'cloud-manager' })).toHaveAttribute('href', renamedRepoUrl);
+  await expect(featured.getByText('Tools & libraries')).toBeVisible();
+  await expect(featured.getByText(/A cross-platform desktop app/)).toBeVisible();
+
+  await page.goto('profile');
+  await expect(page.getByRole('link', { name: '@new-maintainer' })).toHaveAttribute('href', renamedUserUrl);
+  await expect(page.getByRole('link', { name: 'View GitHub profile' })).toHaveAttribute('href', renamedUserUrl);
+  await expect(page.getByRole('article', { name: 'Languages we use' }).getByText('TypeScript')).toBeVisible();
+  expect([...new Set(github.requests.map(request => request.path))].sort()).toEqual([
+    '/organizations/235151911/repos',
+    '/repositories/973502326/languages',
+    '/user/93117749',
+  ]);
+});
+
 test('loads the maintainer and aggregates language data across selected projects', async ({ page }) => {
   await page.goto('profile');
   const card = page.getByRole('article', { name: 'Hakan İSMAİL' });

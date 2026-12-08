@@ -28,7 +28,7 @@
   </div>
   @if (github.featured().length) {
     <div class="projects-grid">
-      @for (repo of github.featured(); track repo.nameWithOwner) { <app-project-card class="preview-card" [repo]="repo" /> }
+      @for (repo of github.featured(); track repo.id) { <app-project-card class="preview-card" [repo]="repo" /> }
     </div>
   } @else {
     <p class="lead">{{ i18n.t('home.projects.empty') }}</p>

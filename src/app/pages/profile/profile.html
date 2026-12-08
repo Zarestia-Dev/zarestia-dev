@@ -28,7 +28,7 @@
         <p class="bio" role="status">{{ i18n.t(github.profileLoading() ? 'common.loading' : 'common.loadError') }}</p>
       }
       <div class="actions">
-        <a class="button primary" [href]="githubUrl">{{ i18n.t('profile.cta') }} <span class="icon" aria-hidden="true">arrow_outward</span></a>
+        <a class="button primary" [href]="githubUrl()">{{ i18n.t('profile.cta') }} <span class="icon" aria-hidden="true">arrow_outward</span></a>
         @if (website(); as url) {
           <a class="button secondary" [href]="url">{{ i18n.t('projects.website') }} <span class="icon" aria-hidden="true">arrow_outward</span></a>
         }

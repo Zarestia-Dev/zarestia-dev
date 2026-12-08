@@ -2,11 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { GITHUB_REPO_IDS } from '../constants/github.constants';
 import snapshot from './github-repos.snapshot.json';
 
 interface RepositoryResponse {
+  id: number;
   name: string;
-  full_name: string;
   description: string | null;
   html_url: string;
   homepage: string | null;
@@ -22,8 +23,8 @@ interface RepositoryResponse {
 
 // The project and profile views use different portions of GitHub's REST response.
 export interface GitHubRepo {
+  id: number;
   name: string;
-  nameWithOwner: string;
   description: string;
   url: string;
   homepage: string | null;
@@ -48,9 +49,14 @@ interface GitHubProfile {
   public_repos: number;
 }
 
-export const FEATURED_REPOS = ['rclone-manager', 'rcman', 'rclone-manager-website'] as const;
+const FEATURED_REPO_IDS = [
+  GITHUB_REPO_IDS.rcloneManager,
+  GITHUB_REPO_IDS.rcman,
+  GITHUB_REPO_IDS.rcloneManagerWebsite,
+] as const;
 
-const CACHE_KEY = `zarestia-github-repos:v2:${environment.githubOrgName}`;
+const CACHE_KEY = `zarestia-github-repos:v3:${environment.githubOrgId}`;
+const LEGACY_CACHE_KEY = 'zarestia-github-repos:v2:Zarestia-Dev';
 const LANGUAGE_COLORS: Readonly<Record<string, string>> = {
   Rust: '#c16f3e', TypeScript: '#3178c6', JavaScript: '#ba9c22', SCSS: '#c6538c',
   PowerShell: '#31829b', Ruby: '#a53851', HTML: '#cf5f43', Shell: '#60913a',
@@ -63,8 +69,8 @@ export function languageColor(name: string): string {
 
 function asRepository(repo: RepositoryResponse): GitHubRepo {
   return {
+    id: repo.id,
     name: repo.name,
-    nameWithOwner: repo.full_name,
     description: repo.description ?? '',
     url: repo.html_url,
     homepage: repo.homepage,
@@ -86,8 +92,8 @@ export class GithubService {
   private profileRequest?: Promise<void>;
 
   readonly repos = this.repositoryData.asReadonly();
-  readonly featured = computed(() => FEATURED_REPOS.flatMap((name) => {
-    const repo = this.repos().find((item) => item.name.toLowerCase() === name && !item.isArchived && !item.isFork);
+  readonly featured = computed(() => FEATURED_REPO_IDS.flatMap((id) => {
+    const repo = this.repos().find((item) => item.id === id && !item.isArchived && !item.isFork);
     return repo ? [repo] : [];
   }));
   readonly syncing = signal(true);
@@ -125,7 +131,7 @@ export class GithubService {
       let page = 1;
       do {
         batch = await this.get<RepositoryResponse[]>(
-          `/orgs/${environment.githubOrgName}/repos?type=public&per_page=100&page=${page}`,
+          `/organizations/${environment.githubOrgId}/repos?type=public&per_page=100&page=${page}`,
         );
         repos.push(...batch);
         page++;
@@ -146,7 +152,7 @@ export class GithubService {
     this.profileError.set(false);
     this.languageLoading.set(true);
 
-    const profile = this.get<GitHubProfile>(`/users/${environment.githubUsername}`)
+    const profile = this.get<GitHubProfile>(`/user/${environment.githubUserId}`)
       .then((data) => this.profile.set(data))
       .catch(() => this.profileError.set(true))
       .finally(() => this.profileLoading.set(false));
@@ -159,7 +165,7 @@ export class GithubService {
     await this.refreshRepositories();
     const totals = new Map<string, number>();
     const data = await Promise.allSettled(this.featured().map((repo) =>
-      this.get<Record<string, number>>(`/repos/${repo.nameWithOwner}/languages`),
+      this.get<Record<string, number>>(`/repositories/${repo.id}/languages`),
     ));
     for (const response of data) {
       if (response.status === 'fulfilled') {
@@ -185,11 +191,17 @@ export class GithubService {
   }
 
   private readRepositories(): GitHubRepo[] {
-    try {
-      const cached = localStorage.getItem(CACHE_KEY);
-      if (cached !== null) return (JSON.parse(cached) as RepositoryResponse[]).map(asRepository);
-    } catch {
-      // Storage may be unavailable or contain an older format.
+    for (const key of [CACHE_KEY, LEGACY_CACHE_KEY]) {
+      try {
+        const stored = localStorage.getItem(key);
+        if (stored === null) continue;
+        const cached = JSON.parse(stored) as RepositoryResponse[];
+        if (Array.isArray(cached) && cached.every(repo => Number.isSafeInteger(repo?.id) && repo.id > 0)) {
+          return cached.map(asRepository);
+        }
+      } catch {
+        // An unavailable or malformed cache falls through to the next source.
+      }
     }
     return snapshot.map(asRepository);
   }
